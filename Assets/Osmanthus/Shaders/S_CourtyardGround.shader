@@ -40,10 +40,12 @@ Shader "Osmanthus/CourtyardGround"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "OsmanthusAtmosphere.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionHCS : SV_POSITION; float3 positionWS : TEXCOORD0; float2 uv : TEXCOORD1; };
+            struct Varyings { float4 positionHCS : SV_POSITION; float3 positionWS : TEXCOORD0; float2 uv : TEXCOORD1; float fogFactor : TEXCOORD2; };
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _ColorA;
@@ -91,6 +93,7 @@ Shader "Osmanthus/CourtyardGround"
                 OUT.positionHCS = pos.positionCS;
                 OUT.positionWS = pos.positionWS;
                 OUT.uv = IN.uv;
+                OUT.fogFactor = ComputeFogFactor(pos.positionCS.z);
                 return OUT;
             }
 
@@ -130,6 +133,8 @@ Shader "Osmanthus/CourtyardGround"
                     float edge = min(IN.uv.y, 1.0 - IN.uv.y) * 2.0; // 0 at the ribbon edges, 1 at centre
                     alpha *= smoothstep(0.0, 0.35, edge);
                 }
+                col = OsmApplyUnlitTint(col);
+                col = MixFog(col, IN.fogFactor);
                 return half4(col, alpha);
             }
             ENDHLSL

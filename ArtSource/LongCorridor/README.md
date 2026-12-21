@@ -33,3 +33,24 @@ Run Blender in background mode:
 /Applications/Blender.app/Contents/MacOS/Blender --background --python ArtSource/LongCorridor/create_long_corridor.py
 ```
 
+
+## Detail kit (painted beams, rolled ceiling, fretwork lattice)
+
+`build_corridor_detail_kit.py` builds replacement pieces at the blockout's exact dimensions and paints
+their Su-style decoration procedurally into one 1024 atlas:
+
+- `Kit_Beam_A` / `Kit_Beam_B`: eave beams with end bands, kazi motifs and a hanging baofu panel holding an osmanthus branch
+- `Kit_Band`, `Kit_Tie`: lower bands and transverse ties in a brocade pattern
+- `Kit_CrossBeam`: transverse beams with a hexagonal fangxin panel, painted on the underside the player sees
+- `Kit_Ceiling`: one bay of rolled (juanpeng) ceiling with arched boards, rafters and a painted ridge purlin
+- `Kit_Lattice`: bubujin fretwork hanging lattice with gilded corner brackets
+
+Outputs: `Assets/Art/Models/LongCorridor/LongCorridor_DetailKit.fbx`, `Textures/T_CorridorKit_Atlas.png`
+and `LongCorridor_DetailKit.blend`. About 1,950 triangles for the whole kit; one texture, one material.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python ArtSource/LongCorridor/build_corridor_detail_kit.py
+```
+
+In Unity, **Osmanthus → Scene 4 → Build Corridor Detail** places the kit on the blockout pieces it
+replaces and switches their renderers off (colliders stay). **Remove Corridor Detail** restores the blockout.

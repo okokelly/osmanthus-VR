@@ -25,6 +25,13 @@ public class VideoScreen : MonoBehaviour
     private const int PanelQueue = 4001;
     private const int LabelQueue = 4002;
 
+    // URP sorts transparents by sorting order before render queue, and the lake vista, fog bands,
+    // treeline and paths carry sorting orders 1-6 to layer among themselves. At order 0 the takeover
+    // drew underneath them all, so the far shore shone through the blackout and across the film.
+    private const int DimOrder = 1000;
+    private const int PanelOrder = 1001;
+    private const int LabelOrder = 1002;
+
     private Transform _panel;
     private Renderer _dimRenderer;
     private Material _panelMat, _dimMat;
@@ -52,6 +59,7 @@ public class VideoScreen : MonoBehaviour
         _dimMat = MakeUnlit(new Color(0.02f, 0.02f, 0.03f, 0f), DimQueue);
         _dimRenderer = dim.GetComponent<Renderer>();
         _dimRenderer.sharedMaterial = _dimMat;
+        _dimRenderer.sortingOrder = DimOrder;
 
         // Panel: the video / placeholder surface that unfurls open.
         GameObject panel = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -62,7 +70,9 @@ public class VideoScreen : MonoBehaviour
         panel.transform.localScale = new Vector3(width, height, 1f);
         _panel = panel.transform;
         _panelMat = MakeUnlit(new Color(0.42f, 0.42f, 0.46f, 1f), PanelQueue);
-        panel.GetComponent<Renderer>().sharedMaterial = _panelMat;
+        Renderer panelRenderer = panel.GetComponent<Renderer>();
+        panelRenderer.sharedMaterial = _panelMat;
+        panelRenderer.sortingOrder = PanelOrder;
 
         // Optional placeholder label via TMP with a runtime OS font. Guarded so a missing font never
         // throws in Awake (an Awake exception would disable this component and stop the unfold).
@@ -88,6 +98,7 @@ public class VideoScreen : MonoBehaviour
                     lm.SetFloat("_ZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
                 lm.renderQueue = LabelQueue;
             }
+            _label.sortingOrder = LabelOrder;
         }
     }
 
@@ -160,8 +171,13 @@ public class VideoScreen : MonoBehaviour
             _player.audioOutputMode = VideoAudioOutputMode.Direct;
             _player.isLooping = false;
         }
+        // The texture is reused across memories, and a fresh one holds undefined memory. Without a
+        // clear the panel unfolded showing noise (first memory) or the last frame of the previous
+        // clip (second memory) until the new clip's first frame arrived.
+        ClearTarget(_rt);
         _player.targetTexture = _rt;
         _player.clip = clip;
+        _player.Prepare();   // decode ahead during the unfold so playback starts on time
         _panelMat.SetColor("_BaseColor", Color.white);
         if (_panelMat.HasProperty("_BaseMap")) _panelMat.SetTexture("_BaseMap", _rt);
         if (_panelMat.HasProperty("_UseTexture")) _panelMat.SetFloat("_UseTexture", 1f);
@@ -220,6 +236,14 @@ public class VideoScreen : MonoBehaviour
         Color c = _dimMat.GetColor("_BaseColor");
         c.a = a;
         _dimMat.SetColor("_BaseColor", c);
+    }
+
+    private static void ClearTarget(RenderTexture rt)
+    {
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = rt;
+        GL.Clear(false, true, Color.black);
+        RenderTexture.active = previous;
     }
 
     private static void StripCollider(GameObject go)

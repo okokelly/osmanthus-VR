@@ -43,10 +43,11 @@ Shader "Osmanthus/Scene3VistaVideo"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionHCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionHCS : SV_POSITION; float2 uv : TEXCOORD0; float fogFactor : TEXCOORD1; };
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -77,6 +78,7 @@ Shader "Osmanthus/Scene3VistaVideo"
                 Varyings OUT;
                 OUT.positionHCS = GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
                 OUT.uv = IN.uv;
+                OUT.fogFactor = ComputeFogFactor(OUT.positionHCS.z);
                 return OUT;
             }
 
@@ -105,6 +107,9 @@ Shader "Osmanthus/Scene3VistaVideo"
                 float near = 1.0 - smoothstep(_FocusNear, max(_FocusFar, _FocusNear + 1e-3), viewerDist);
                 float approach = lerp(_MinAlpha, 1.0, near);
 
+                // Scene fog: from the corridor the card sits ~40 m off in the cold mist and should
+                // stay a suggestion; from the terrace the lake fog is thin enough to leave it clear.
+                col = MixFog(col, IN.fogFactor);
                 return half4(col, saturate(_Alpha * _BaseColor.a * fx * ft * fb * approach));
             }
             ENDHLSL

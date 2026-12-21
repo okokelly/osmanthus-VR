@@ -32,10 +32,12 @@ Shader "Osmanthus/DistantTreeline"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "OsmanthusAtmosphere.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionHCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionHCS : SV_POSITION; float2 uv : TEXCOORD0; float fogFactor : TEXCOORD1; };
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _NearColor;
@@ -69,6 +71,7 @@ Shader "Osmanthus/DistantTreeline"
                 Varyings OUT;
                 OUT.positionHCS = GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
                 OUT.uv = IN.uv;
+                OUT.fogFactor = ComputeFogFactor(OUT.positionHCS.z);
                 return OUT;
             }
 
@@ -87,6 +90,8 @@ Shader "Osmanthus/DistantTreeline"
                 half3 col = lerp(_NearColor.rgb, _FarColor.rgb, h);
                 col = lerp(col, _HazeColor.rgb, _HazeAmount);
 
+                col = OsmApplyUnlitTint(col);
+                col = MixFog(col, IN.fogFactor);
                 return half4(col, alpha);
             }
             ENDHLSL
