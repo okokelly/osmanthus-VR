@@ -34,10 +34,12 @@ Shader "Osmanthus/StonePaving"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "OsmanthusAtmosphere.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionHCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
+            struct Varyings { float4 positionHCS : SV_POSITION; float3 positionWS : TEXCOORD0; float fogFactor : TEXCOORD1; };
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _StoneA;
@@ -79,6 +81,7 @@ Shader "Osmanthus/StonePaving"
                 VertexPositionInputs pos = GetVertexPositionInputs(IN.positionOS.xyz);
                 OUT.positionHCS = pos.positionCS;
                 OUT.positionWS = pos.positionWS;
+                OUT.fogFactor = ComputeFogFactor(pos.positionCS.z);
                 return OUT;
             }
 
@@ -115,6 +118,8 @@ Shader "Osmanthus/StonePaving"
                 col *= 1.0 + wear * _WearStrength;
 
                 col = lerp(col, _GroutColor.rgb, grout);
+                col = OsmApplyUnlitTint(col);
+                col = MixFog(col, IN.fogFactor);
                 return half4(col, 1.0);
             }
             ENDHLSL

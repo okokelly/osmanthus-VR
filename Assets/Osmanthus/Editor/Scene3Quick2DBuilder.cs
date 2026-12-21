@@ -43,9 +43,10 @@ public static class Scene3Quick2DBuilder
             "M_Scene3_FarCityGarden_Quick",
             AssetDatabase.LoadAssetAtPath<Texture2D>(FarTexturePath),
             false);
-        // Lift + warm the far city so it reads as a sunlit modern-city / garden hybrid that blends
-        // with the islands, rather than a dark faded band that feels disconnected.
-        if (farMaterial.HasProperty("_BaseColor")) farMaterial.SetColor("_BaseColor", new Color(1.38f, 1.26f, 1.08f, 1f));
+        // Warm the far city toward the dusk gold of the lake preset (AtmosphereBuilder). It used to
+        // be lifted to 1.38 to read under a bright noon sky; under the dusk atmosphere and scene
+        // fog that turned the whole lake view a flat milky beige, so it now sits below 1.
+        if (farMaterial.HasProperty("_BaseColor")) farMaterial.SetColor("_BaseColor", new Color(0.92f, 0.82f, 0.66f, 1f));
         Material midMaterial = CreateOrUpdateMaterial(
             "M_Scene3_MidGarden_Quick",
             AssetDatabase.LoadAssetAtPath<Texture2D>(MidTexturePath),
@@ -53,11 +54,12 @@ public static class Scene3Quick2DBuilder
         Material lakeMaterial = CreateLakeMaterial();
 
         // Fog / haze tints (rgb + alpha).
-        // Thinner and warmer fog so the city shows through and the layers blend instead of greying out.
-        Material depthFogFar = CreateFogMaterial("M_Scene3_DepthFogFar_Quick", fogTexture, new Color(0.80f, 0.74f, 0.64f, 0.16f));
-        Material depthFogNear = CreateFogMaterial("M_Scene3_DepthFogNear_Quick", fogTexture, new Color(0.82f, 0.76f, 0.65f, 0.11f));
-        Material waterlineHaze = CreateFogMaterial("M_Scene3_WaterlineHaze_Quick", fogTexture, new Color(0.76f, 0.75f, 0.70f, 0.55f));
-        Material nearShoreMist = CreateFogMaterial("M_Scene3_NearShoreMist_Quick", fogTexture, new Color(0.67f, 0.71f, 0.74f, 0.42f));
+        // Thin, warm haze: scene fog now does the distance work, so these only soften edges. Four
+        // stacked beige layers at the old strengths washed the lake view out.
+        Material depthFogFar = CreateFogMaterial("M_Scene3_DepthFogFar_Quick", fogTexture, new Color(0.86f, 0.70f, 0.48f, 0.10f));
+        Material depthFogNear = CreateFogMaterial("M_Scene3_DepthFogNear_Quick", fogTexture, new Color(0.84f, 0.70f, 0.52f, 0.06f));
+        Material waterlineHaze = CreateFogMaterial("M_Scene3_WaterlineHaze_Quick", fogTexture, new Color(0.78f, 0.66f, 0.50f, 0.38f));
+        Material nearShoreMist = CreateFogMaterial("M_Scene3_NearShoreMist_Quick", fogTexture, new Color(0.60f, 0.62f, 0.62f, 0.22f));
 
         // --- Lake surface (replaces the old flat colour slab; also covers the brown foreground) ---
         CreateLakePlane(root.transform, lakeMaterial);
